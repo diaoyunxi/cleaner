@@ -76,16 +76,19 @@ class MainActivity : AppCompatActivity() {
     private lateinit var recyclerView: RecyclerView
 
     // 扫描状态
-    private val scanJob: Job? = null
-    private val duplicateGroups: List<DuplicateGroup> = emptyList()
-    private val adapter: DuplicateGroupAdapter? = null
-    private val isDarkMode = false
+    // 这些字段在 startScan / onScanComplete / onOptionsItemSelected / performDelete
+    // 等处都会被重新赋值，必须是 var；声明成 val 会让 Kotlin 编译直接失败
+    // ("Val cannot be reassigned")，整个模块无法产出 APK。
+    private var scanJob: Job? = null
+    private var duplicateGroups: List<DuplicateGroup> = emptyList()
+    private var adapter: DuplicateGroupAdapter? = null
+    private var isDarkMode = false
 
     // 排序状态
     private enum class SortMode {
         SIZE_DESC, SIZE_ASC, COUNT_DESC, COUNT_ASC, NAME_ASC, NAME_DESC, WASTE_DESC
     }
-    private val currentSort = SortMode.SIZE_DESC
+    private var currentSort = SortMode.SIZE_DESC
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
