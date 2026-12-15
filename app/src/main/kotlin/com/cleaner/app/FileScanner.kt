@@ -278,14 +278,17 @@ class FileScanner(private val context: Context) {
         }
 
         // 保存结果到实例变量供外部获取
-        this@FileScanner._lastResult = result
+        _lastResult = result
         val totalWaste = result.sumOf { it.wasteSize() }
         emit(ScanProgress(filesScanned, result.size, totalWaste, phase = "扫描完成"))
     }.flowOn(Dispatchers.IO)
 
     /** 最近一次扫描结果 */
+    // 扫描结束时写入，必须是 var；且 @Volatile 本来就只对 var 有意义。
+    // 原实现声明为 val 却被赋值（Kotlin: "Val cannot be reassigned"），
+    // 同时 getLastResult() 永远返回初始的 emptyList()，扫描结果全部丢失。
     @Volatile
-    private val _lastResult: List<DuplicateGroup> = emptyList()
+    private var _lastResult: List<DuplicateGroup> = emptyList()
 
     /**
      * 获取最近一次扫描结果

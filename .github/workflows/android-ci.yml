@@ -19,16 +19,25 @@ jobs:
           distribution: 'temurin'
           cache: 'gradle'
 
-      - name: Grant execute permission for gradlew
-        run: chmod +x gradlew 2>/dev/null || true
+      # 仓库里没有 gradlew / gradle-wrapper.jar（只有 gradle-wrapper.properties），
+      # 原步骤 `chmod +x gradlew 2>/dev/null || true` 静默失败，`./gradlew` 必然
+      # 回退到 runner 预装的旧 gradle，与 AGP 8.5.2 不兼容。
+      # 这里按 wrapper.properties 指定的版本显式安装 Gradle，避免依赖 wrapper 脚本。
+      - name: Set up Gradle（与 wrapper.properties 一致）
+        uses: gradle/actions/setup-gradle@v6
+        with:
+          gradle-version: '8.11.1'
 
+      # 不要再 `2>/dev/null || gradle ...`：`2>/dev/null` 会把 Kotlin 的
+      # "Val cannot be reassigned" 等真实编译错误全部吞掉，回退命令又掩盖了
+      # 第一条命令的失败原因，导致构建长期红灯却看不到根因。
       - name: Build with Gradle
-        run: ./gradlew assembleDebug --no-daemon 2>/dev/null || gradle assembleDebug --no-daemon
+        run: gradle assembleDebug --no-daemon
 
       - name: Run lint check
-        run: ./gradlew lint --no-daemon 2>/dev/null || gradle lint --no-daemon
+        run: gradle lint --no-daemon
         continue-on-error: true
 
       - name: Run unit tests
-        run: ./gradlew test --no-daemon 2>/dev/null || gradle test --no-daemon
+        run: gradle test --no-daemon
         continue-on-error: true
