@@ -2,6 +2,7 @@
 package com.cleaner.app
 
 import android.Manifest
+import android.content.Context
 import android.content.DialogInterface
 import android.content.Intent
 import android.net.Uri
@@ -52,6 +53,9 @@ class MainActivity : AppCompatActivity() {
         private const val TAG = "MainActivity"
         /** 所有文件访问权限请求码 */
         private const val REQUEST_MANAGE_STORAGE = 1001
+        /** 主题偏好设置文件名与键 */
+        private const val PREF_NAME = "cleaner_prefs"
+        private const val KEY_DARK_MODE = "dark_mode"
     }
 
     // 扫描引擎
@@ -82,7 +86,14 @@ class MainActivity : AppCompatActivity() {
     private var scanJob: Job? = null
     private var duplicateGroups: List<DuplicateGroup> = emptyList()
     private var adapter: DuplicateGroupAdapter? = null
-    private var isDarkMode = false
+
+    // 主题状态必须持久化：applyTheme() 会 recreate()，实例字段会被重新初始化，
+    // 而 AndroidManifest.xml 又把 MainActivity 的 theme 硬编码为浅色
+    // Theme.Cleaner；只靠运行期 setTheme + 实例字段，重建后深色模式必然丢失。
+    private val prefs get() = getSharedPreferences(PREF_NAME, Context.MODE_PRIVATE)
+    private var isDarkMode: Boolean
+        get() = prefs.getBoolean(KEY_DARK_MODE, false)
+        set(value) { prefs.edit().putBoolean(KEY_DARK_MODE, value).apply() }
 
     // 排序状态
     private enum class SortMode {
@@ -91,6 +102,10 @@ class MainActivity : AppCompatActivity() {
     private var currentSort = SortMode.SIZE_DESC
 
     override fun onCreate(savedInstanceState: Bundle?) {
+        // 必须在 super.onCreate/setContentView 之前按持久化状态设置主题：
+        // recreate() 重建的 Activity 会套用 Manifest 里的浅色主题，
+        // 只有在新实例 onCreate 早期显式 setTheme 才能让深色模式真正生效。
+        setTheme(if (isDarkMode) R.style.Theme_Cleaner_Dark else R.style.Theme_Cleaner)
         super.onCreate(savedInstanceState)
         setContentView(R.layout.activity_main)
 
@@ -222,8 +237,8 @@ class MainActivity : AppCompatActivity() {
      * 应用主题（深色/浅色）
      */
     private fun applyTheme() {
-        val theme = if (isDarkMode) R.style.Theme_Cleaner_Dark else R.style.Theme_Cleaner
-        setTheme(theme)
+        // isDarkMode 的 setter 已落盘；新 Activity 会在 onCreate 中读取并 setTheme，
+        // 这里只需重建界面（在已创建的实例上 setTheme 不会带到重建后的实例）。
         recreate()
     }
 
