@@ -38,6 +38,12 @@ jobs:
         run: gradle lint --no-daemon
         continue-on-error: true
 
+      # 删除保护的源码契约检查：不需要 Android SDK，先于 Gradle 跑，
+      # 防止适配器再次绕过数据模型层的「至少保留一个文件」约束。
+      - name: Deletion guard contract check
+        run: python3 tests/test_deletion_guard.py
+
+      # 只跑 debug 变体的本地 JVM 单测：release 变体带签名/混淆配置，
+      # 聚合的 test 任务会同时触发它，没有必要且易受打包配置影响。
       - name: Run unit tests
-        run: gradle test --no-daemon
-        continue-on-error: true
+        run: gradle testDebugUnitTest --no-daemon
