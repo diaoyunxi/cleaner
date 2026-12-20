@@ -36,6 +36,8 @@ def check() -> list[str]:
         problems.append("保留标记 chip 仍绑定 fileIndex == 0，非首项被保留时不会显示")
     if "switchDelete.isChecked = !isChecked" not in adapter:
         problems.append("保护拒绝后未把开关复位，UI 会与数据不一致")
+    if "reverting = true" not in adapter or "if (reverting) return@setOnCheckedChangeListener" not in adapter:
+        problems.append("开关复位未做重入保护，会再次触发监听器")
     if not UNIT_TEST.is_file():
         problems.append("缺少 JVM 回归单测 DuplicateGroupGuardTest.kt")
     if "testImplementation 'junit:junit:" not in BUILD.read_text(encoding="utf-8"):

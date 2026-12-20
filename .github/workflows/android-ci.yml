@@ -43,5 +43,7 @@ jobs:
       - name: Deletion guard contract check
         run: python3 tests/test_deletion_guard.py
 
+      # 只跑 debug 变体的本地 JVM 单测：release 变体带签名/混淆配置，
+      # 聚合的 test 任务会同时触发它，没有必要且易受打包配置影响。
       - name: Run unit tests
-        run: gradle test --no-daemon
+        run: gradle testDebugUnitTest --no-daemon

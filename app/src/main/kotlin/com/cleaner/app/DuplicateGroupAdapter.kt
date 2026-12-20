@@ -166,12 +166,17 @@ class DuplicateGroupAdapter(
             // 开关状态
             switchDelete.setOnCheckedChangeListener(null)
             switchDelete.isChecked = entry.markedForDeletion
+            var reverting = false
             switchDelete.setOnCheckedChangeListener { _, isChecked ->
+                if (reverting) return@setOnCheckedChangeListener
                 // 统一走模型层：最后一个保留文件不允许被标记为删除。
                 // 旧代码用 bind 时的 isKept 快照做判断，条件写反且只挡了
                 // 「取消勾选」，用户反而能把所有文件都标成待删除。
                 if (!group.setMarkedForDeletion(fileIndex, isChecked)) {
+                    // 复位 isChecked 会再次触发本监听器，用标志挡住重入
+                    reverting = true
                     switchDelete.isChecked = !isChecked
+                    reverting = false
                     return@setOnCheckedChangeListener
                 }
                 chipKeep.visibility = if (!isChecked) View.VISIBLE else View.GONE
