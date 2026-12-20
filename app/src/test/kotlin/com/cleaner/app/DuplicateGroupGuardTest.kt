@@ -54,12 +54,13 @@ class DuplicateGroupGuardTest {
     @Test
     fun selectAllAndToggleNeverMarkEveryFile() {
         val g = group()
-        g.selectAll(true)
+        g.selectAll(true)               // 全选待删除，保留 1 个
         assertEquals(1, g.files.count { !it.markedForDeletion })
-        g.toggleSelectAll()
+        g.toggleSelectAll()             // 已全选 → 全部取消，3 个都保留
+        assertEquals(3, g.files.count { !it.markedForDeletion })
+        g.toggleSelectAll()             // 有未选项 → 再次全选
         assertEquals(1, g.files.count { !it.markedForDeletion })
-        g.toggleSelectAll()
-        assertEquals(1, g.files.count { !it.markedForDeletion })
+        assertTrue(g.files.any { !it.markedForDeletion })
     }
 
     @Test
