@@ -34,6 +34,25 @@ data class DuplicateGroup(
     }
 
     /**
+     * 修改单个文件的删除标记，但始终保证至少有一个文件不被标记删除。
+     *
+     * 适配器逐条切换开关时也要走这里：否则用户可以把组内最后一个保留文件
+     * 也标记为删除，确认后整组文件会被全部删掉（清理类应用最严重的数据丢失）。
+     *
+     * @return 标记是否成功写入；尝试把最后一个保留文件标记为删除时返回 false
+     */
+    fun setMarkedForDeletion(index: Int, marked: Boolean): Boolean {
+        if (index !in files.indices) return false
+        if (marked && !files[index].markedForDeletion &&
+            files.count { !it.markedForDeletion } <= 1
+        ) {
+            return false
+        }
+        files[index].markedForDeletion = marked
+        return true
+    }
+
+    /**
      * 可释放的空间 = 被标记删除的文件大小总和
      */
     fun wasteSize(): Long = files.filter { it.markedForDeletion }.sumOf { fileSize }
